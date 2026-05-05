@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Flooring Scout CA</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;color:#1e293b;font-size:14px}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+input,select{font-family:inherit}
+
+/* Layout */
+#app{display:flex;min-height:100vh}
+#sidebar{background:#0c1f3a;width:220px;min-height:100vh;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto}
+#topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;flex-shrink:0}
+#content{flex:1}
+
+/* Login */
+#login-screen{min-height:100vh;background:linear-gradient(135deg,#0c1f3a 0%,#1d4ed8 100%);display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:#fff;border-radius:14px;padding:30px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,.25)}
+.login-title{text-align:center;margin-bottom:24px}
+.login-title h1{color:#fff;font-size:22px;font-weight:800;margin-bottom:4px}
+.login-title p{color:#93c5fd;font-size:13px}
+.login-logo{width:44px;height:44px;background:#fff;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px}
+
+/* Cards & common */
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #e2e8f0}
+.btn{border:none;outline:none;border-radius:8px;font-weight:500;font-size:13px;padding:7px 14px;cursor:pointer;transition:background .12s,opacity .12s;display:inline-flex;align-items:center;gap:5px}
+.btn-primary{background:#1d4ed8;color:#fff}.btn-primary:hover{background:#1e40af}
+.btn-secondary{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}.btn-secondary:hover{background:#e2e8f0}
+.btn-green{background:#16a34a;color:#fff}.btn-green:hover{background:#15803d}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-lg{padding:11px 20px;font-size:14px;font-weight:600;width:100%;justify-content:center}
+.inp{width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;transition:border-color .15s;background:#fff}
+.inp:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.lbl{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px}
+.tag{display:inline-flex;align-items:center;gap:3px;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
+.g-green{background:#dcfce7;color:#15803d}
+.g-red{background:#fee2e2;color:#dc2626}
+.g-yellow{background:#fef9c3;color:#a16207}
+.g-blue{background:#dbeafe;color:#1d4ed8}
+.g-purple{background:#ede9fe;color:#6d28d9}
+.g-slate{background:#f1f5f9;color:#475569}
+.g-orange{background:#ffedd5;color:#c2410c}
+
+/* Sidebar */
+.nav-logo{padding:16px 14px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+.nav-logo-title{color:#fff;font-weight:800;font-size:14px}
+.nav-logo-sub{color:#3b82f6;font-size:10px;font-weight:600;letter-spacing:.4px;margin-top:1px}
+nav{padding:8px;flex:1}
+.nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;border:none;color:#94a3b8;background:transparent;text-align:left;font-size:13px;font-weight:400;cursor:pointer;margin-bottom:1px;transition:all .12s}
+.nav-btn:hover{background:#1e3a5f;color:#e2e8f0}
+.nav-btn.active{background:#1d4ed8;color:#fff;font-weight:600}
+.nav-footer{padding:8px;border-top:1px solid rgba(255,255,255,.07)}
+.live-dot{width:7px;height:7px;background:#22c55e;border-radius:50%;display:inline-block;flex-shrink:0;animation:livepulse 2s infinite;box-shadow:0 0 0 2px rgba(34,197,94,.3)}
+@keyframes livepulse{0%,100%{box-shadow:0 0 0 2px rgba(34,197,94,.3)}50%{box-shadow:0 0 0 5px rgba(34,197,94,.1)}}
+
+/* Opp cards */
+.opp-card{padding:16px;margin-bottom:10px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.opp-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.1);border-color:#93c5fd}
+.urg-high{border-left:3px solid #dc2626}
+.urg-med{border-left:3px solid #f59e0b}
+.urg-low{border-left:3px solid #22c55e}
+.stars{color:#f59e0b;font-size:13px;letter-spacing:1px}
+.gray-star{color:#e2e8f0}
+
+/* Filter sidebar */
+.filter-bar{width:240px;flex-shrink:0;background:#fff;border-right:1px solid #e2e8f0;padding:18px 14px;height:calc(100vh - 52px);position:sticky;top:52px;overflow-y:auto}
+.filter-group{margin-bottom:14px}
+.filter-group label{display:block;font-size:11px;font-weight:700;color:#374151;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.filter-group input,.filter-group select{width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;font-size:12px;outline:none;background:#fff}
+.filter-group input:focus,.filter-group select:focus{border-color:#2563eb}
+
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;max-width:740px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.25)}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;background:#fff;z-index:1}
+.modal-section{padding:16px 24px;border-bottom:1px solid #e2e8f0}
+.modal-footer{padding:16px 24px;display:flex;gap:8px;flex-wrap:wrap}
+.stat-box{background:#f8fafc;border-radius:8px;padding:10px 12px}
+.stat-label{font-size:10px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.stat-val{font-size:13px;font-weight:700;color:#0f172a}
+
+/* Dash stats */
+.dash-stat{padding:14px;border-radius:10px}
+.dash-stat-num{font-size:26px;font-weight:800;line-height:1}
+.dash-stat-lbl{font-size:11px;color:#64748b;font-weight:600;margin-top:3px}
+
+/* Misc */
+.section-title{font-size:15px;font-weight:700;margin-bottom:12px;color:#0f172a}
+.meta-row{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#64748b;margin-bottom:8px;align-items:center}
+.empty-state{padding:48px 20px;text-align:center;color:#94a3b8}
+.empty-state .icon{font-size:40px;margin-bottom:10px}
+.empty-state p{font-size:15px;font-weight:600;margin-bottom:4px;color:#64748b}
+.banner{border-radius:12px;padding:20px 22px;margin-bottom:20px;background:linear-gradient(135deg,#0c1f3a,#1d4ed8);color:#fff}
+.alert-yellow{padding:10px 14px;background:#fef9c3;border:1px solid #fde68a;border-radius:8px;font-size:13px;color:#a16207;margin-bottom:14px;display:flex;gap:8px;align-items:flex-start}
+.alert-green{padding:10px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:13px;color:#15803d;margin-bottom:14px;display:flex;gap:6px;align-items:center}
+.req-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.req-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#374151}
+.req-check{color:#16a34a;font-weight:700}
+.awardee-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div style="width:100%;max-width:400px">
+    <div class="login-title">
+      <div class="login-logo">🏗️</div>
+      <h1>Flooring Scout</h1>
+      <p>Live Government Contracting — Non-Union Flooring Only</p>
+    </div>
+    <div class="login-box">
+      <div style="margin-bottom:14px">
+        <label class="lbl">EMAIL</label>
+        <input class="inp" id="login-email" type="email" value="demo@flooringscout.com"/>
+      </div>
+      <div style="margin-bottom:20px">
+        <label class="lbl">PASSWORD</label>
+        <input class="inp" id="login-pass" type="password" value="demo1234"/>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="doLogin()">Sign In →</button>
+      <div style="margin-top:14px;padding:10px 12px;background:#eff6ff;border-radius:8px;border:1px solid #bfdbfe;font-size:12px;color:#1d4ed8">
+        <strong>Demo:</strong> demo@flooringscout.com / demo1234
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div id="sidebar">
+    <div class="nav-logo">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div style="width:30px;height:30px;background:#1d4ed8;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">🏗️</div>
+        <div>
+          <div class="nav-logo-title">Flooring Scout</div>
+          <div class="nav-logo-sub">CALIFORNIA ONLY</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <span class="live-dot"></span>
+        <span style="font-size:11px;color:#4ade80;font-weight:500">SAM.gov Live Feed</span>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showPage('dashboard')">🏠 Dashboard</button>
+      <button class="nav-btn" onclick="showPage('opportunities')">🔍 Live Opportunities</button>
+      <button class="nav-btn" onclick="showPage('saved')">🔖 Saved Bids</button>
+      <button class="nav-btn" onclick="showPage('sources')">📡 Data Sources</button>
+    </nav>
+    <div class="nav-footer">
+      <button class="nav-btn" onclick="doLogout()">↩ Sign Out</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="topbar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span id="topbar-title" style="font-size:14px;font-weight:700;color:#0f172a">Dashboard</span>
+        <span class="tag g-blue">California Only</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span id="last-updated" style="font-size:11px;color:#94a3b8"></span>
+        <span class="live-dot"></span>
+        <span style="font-size:12px;color:#4ade80;font-weight:600">SAM.gov Live</span>
+      </div>
+    </div>
+    <div id="content">
+      <div id="page-dashboard"></div>
+      <div id="page-opportunities" style="display:none"></div>
+      <div id="page-saved" style="display:none"></div>
+      <div id="page-sources" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-backdrop" class="modal-backdrop" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modal-content" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const MOCK_OPPS = [
+  {id:"m1",title:"Lincoln USD – LVP Flooring Renovation (12 Classrooms)",agency:"Lincoln Unified School District",city:"Lincoln",county:"Placer",budget:"$200K–$260K",deadline:28,posted:3,type:"K-12 School",floor:"Vinyl/LVP",union:false,naics:"238330",source:"Bonfire",source_url:"https://gobonfire.com/",stars:5,sqft:3500,scope:"Strip & remove existing carpet from 12 classrooms. Install commercial LVP (Shaw or Daltile 6mm). ADA compliance ≥0.50 slip resistance. 30-day completion after NTP.",contact:"John Smith",email:"john.smith@lincolnusd.org",phone:"(916) 555-0123",reqs:["Active CA Contractor License","$2M General Liability","Workers' Comp (if applicable)","3 references (last 3 yrs)"],awardees:[{y:2022,co:"ABC Flooring Services",amt:"$185K"},{y:2020,co:"XYZ Contractors",amt:"$210K"}],is_mock:true},
+  {id:"m2",title:"Sacramento County Courts – Lobby Polished Concrete",agency:"Sacramento County Facilities",city:"Sacramento",county:"Sacramento",budget:"$75K–$95K",deadline:14,posted:5,type:"County Building",floor:"Polished Concrete",union:false,naics:"238390",source:"BidNet",source_url:"https://www.bidnetdirect.com/california/sacramento-county",stars:4,sqft:5200,scope:"Strip, grind, and polish existing concrete in main lobby and first-floor hallways. Matte sealant. 3-phase weekend work. Dust containment required.",contact:"Maria Lopez",email:"m.lopez@saccounty.gov",phone:"(916) 874-5500",reqs:["CA License","$2M General Liability","Dust containment plan","Security clearance"],awardees:[{y:2023,co:"Pacific Polish Co.",amt:"$82K"}],is_mock:true},
+  {id:"m3",title:"Fresno City Library – Carpet Replacement (Main Branch)",agency:"City of Fresno Public Library",city:"Fresno",county:"Fresno",budget:"$100K–$145K",deadline:45,posted:7,type:"City Building",floor:"Carpet",union:false,naics:"238330",source:"CaleProcure",source_url:"https://caleprocure.ca.gov/pages/LPSearch/bid-search.aspx",stars:4,sqft:8200,scope:"Remove existing Berber carpet throughout main branch. Install Class A commercial loop-pile carpet. LEED credits preferred.",contact:"Susan Park",email:"spark@fresno.gov",phone:"(559) 621-7300",reqs:["CA License","$1M General Liability","LEED documentation preferred"],awardees:[{y:2021,co:"Central Valley Carpet",amt:"$118K"}],is_mock:true},
+  {id:"m4",title:"LAUSD – Hallway Resilient Flooring Replacement (3 Schools)",agency:"Los Angeles Unified School District",city:"Los Angeles",county:"Los Angeles",budget:"$280K–$360K",deadline:52,posted:2,type:"K-12 School",floor:"Vinyl/LVP",union:false,naics:"238330",source:"LAUSD Portal",source_url:"https://businessportal.lausd.net/",stars:5,sqft:11500,scope:"Install LVP in main hallways across 3 elementary schools (~3,800 sqft each). Heavy-traffic 4mm wear layer. Phased over winter and spring breaks. Background checks required.",contact:"Procurement Office",email:"procurement@lausd.net",phone:"(213) 241-1000",reqs:["CA License","$3M General Liability","Background check all workers","Phased timeline plan"],awardees:[],is_mock:true},
+  {id:"m5",title:"Alameda County – Courthouse Carpet & VCT Refresh",agency:"Alameda County GSA Facilities",city:"Oakland",county:"Alameda",budget:"$130K–$175K",deadline:38,posted:4,type:"County Building",floor:"Mixed (Carpet + Vinyl)",union:false,naics:"238330",source:"Alameda County GSA",source_url:"https://gsa.acgov.org/procurement/",stars:4,sqft:7800,scope:"Carpet replacement in judicial chambers (4,200 sqft) and VCT in service corridors (3,600 sqft). After-hours installation in active courthouse. Security escort required.",contact:"GSA Procurement",email:"gsa-procurement@acgov.org",phone:"(510) 208-9600",reqs:["CA License","$2M General Liability","After-hours capability","Background check"],awardees:[{y:2022,co:"Bay Area Floors",amt:"$152K"}],is_mock:true},
+  {id:"m6",title:"San Bernardino County – Epoxy Flooring, Fleet Maintenance Facility",agency:"San Bernardino County Fleet",city:"San Bernardino",county:"San Bernardino",budget:"$55K–$80K",deadline:21,posted:6,type:"County Building",floor:"Epoxy",union:false,naics:"238390",source:"BidNet",source_url:"https://www.bidnetdirect.com/",stars:4,sqft:4100,scope:"Apply 2-part epoxy coating system to entire fleet maintenance garage floor. Non-slip aggregate required. Surface prep includes shot blasting. Flammable-rated materials only.",contact:"County Facilities",email:"facilities@sbcounty.gov",phone:"(909) 387-2000",reqs:["CA License","$1M General Liability","Epoxy/coating certification preferred","Safety data sheets for all materials"],awardees:[{y:2022,co:"SoCal Coatings LLC",amt:"$61K"}],is_mock:true},
+  {id:"m7",title:"Riverside Unified School District – VCT Replacement, 4 Sites",agency:"Riverside Unified School District",city:"Riverside",county:"Riverside",budget:"$160K–$210K",deadline:60,posted:1,type:"K-12 School",floor:"VCT",union:false,naics:"238330",source:"Bonfire",source_url:"https://gobonfire.com/",stars:5,sqft:9600,scope:"Remove and replace VCT in cafeterias and corridors at 4 elementary schools. Coordinate with school calendar (summer break preferred). All work must be complete before first day of school.",contact:"Dan Reyes",email:"dreyes@rusd.org",phone:"(951) 788-7135",reqs:["CA License","$2M General Liability","References: 3 school projects","Completion guarantee by Aug 1"],awardees:[],is_mock:true},
+];
+
+const CA_SOURCES = [
+  {name:"SAM.gov (Federal)",url:"https://sam.gov/search/?index=opp&q=flooring&sfm[status][is_active]=true&sfm[naics][0]=238330",type:"Federal",live:true},
+  {name:"CaleProcure (CA State)",url:"https://caleprocure.ca.gov/pages/LPSearch/bid-search.aspx",type:"State",live:false},
+  {name:"Bonfire (2,000+ Municipalities)",url:"https://gobonfire.com/",type:"Municipal",live:false},
+  {name:"BidNet – Sacramento County",url:"https://www.bidnetdirect.com/california/sacramento-county",type:"County",live:false},
+  {name:"LA County Purchasing",url:"https://camisvr.co.la.ca.us/lacobids/",type:"County",live:false},
+  {name:"San Diego County Procurement",url:"https://www.sandiegocounty.gov/purchasing/bids.html",type:"County",live:false},
+  {name:"Alameda County GSA",url:"https://gsa.acgov.org/procurement/",type:"County",live:false},
+  {name:"Orange County Contracts",url:"https://ocgov.com/business/contracts-purchasing",type:"County",live:false},
+  {name:"LAUSD Business Portal",url:"https://businessportal.lausd.net/",type:"School District",live:false},
+  {name:"Fresno County Purchasing",url:"https://www.co.fresno.ca.us/departments/internal-services/purchasing",type:"County",live:false},
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let opps = [...MOCK_OPPS];
+let saved = [];
+let currentPage = 'dashboard';
+let apiKey = 'DEMO_KEY';
+let filters = {search:'',type:'',floor:'',deadline:'',excludeUnion:true,sort:'stars'};
+let liveCount = 0;
+
+// ── AUTH ─────────────────────────────────────────────────────────────────────
+function doLogin() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  renderAll();
+  fetchLive();
+}
+function doLogout() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ── NAV ──────────────────────────────────────────────────────────────────────
+const PAGE_TITLES = {dashboard:'Dashboard',opportunities:'Live Opportunities',saved:'Saved Bids',sources:'Data Sources'};
+function showPage(p) {
+  currentPage = p;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[p];
+  ['dashboard','opportunities','saved','sources'].forEach(id => {
+    document.getElementById('page-'+id).style.display = id===p ? '' : 'none';
+  });
+  render(p);
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function urgClass(d) { return d<=14?'urg-high':d<=30?'urg-med':'urg-low'; }
+function urgColor(d) { return d<=14?'#dc2626':d<=30?'#f59e0b':'#16a34a'; }
+function stars(n) {
+  return [1,2,3,4,5].map(i=>`<span style="color:${i<=n?'#f59e0b':'#e2e8f0'}">★</span>`).join('');
+}
+function typeColor(t) {
+  if (t.includes('School')||t.includes('school')) return 'g-blue';
+  if (t.includes('County')) return 'g-purple';
+  if (t.includes('City')) return 'g-green';
+  if (t.includes('Federal')) return 'g-red';
+  if (t.includes('State')) return 'g-orange';
+  return 'g-slate';
+}
+function floorColor(t) {
+  if (t.includes('Vinyl')||t.includes('VCT')) return 'g-blue';
+  if (t.includes('Carpet')) return 'g-yellow';
+  if (t.includes('Concrete')) return 'g-slate';
+  if (t.includes('Epoxy')) return 'g-purple';
+  return 'g-slate';
+}
+function postedLabel(d) {
+  if (d===0) return 'Today';
+  if (d===1) return 'Yesterday';
+  return d+'d ago';
+}
+function isSaved(id) { return saved.includes(id); }
+function toggleSave(id) {
+  if (isSaved(id)) saved = saved.filter(s=>s!==id);
+  else saved.push(id);
+  renderAll();
+}
+
+// ── OPP CARD HTML ─────────────────────────────────────────────────────────────
+function oppCardHTML(o) {
+  const saveLabel = isSaved(o.id) ? '✓ Saved' : '🔖 Save';
+  const saveCls = isSaved(o.id) ? 'btn-green' : 'btn-secondary';
+  return `
+  <div class="card opp-card ${urgClass(o.deadline)}" onclick="openDetail('${o.id}')">
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px">
+      <div style="flex:1">
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">
+          <span style="font-size:13px">${stars(o.stars)}</span>
+          ${!o.union?'<span class="tag g-green">✅ Non-Union</span>':'<span class="tag g-red">⚠️ Prevailing Wage</span>'}
+          ${o.is_mock?'<span class="tag g-slate">Sample</span>':'<span class="tag g-green">🔴 Live</span>'}
+        </div>
+        <h3 style="font-size:14px;font-weight:700;color:#0f172a;line-height:1.35;margin-bottom:3px">${o.title}</h3>
+        <p style="font-size:12px;color:#64748b">${o.agency}</p>
+      </div>
+    </div>
+    <div class="meta-row">
+      <span>📍 ${o.city}, CA</span>
+      <span>💰 ${o.budget}</span>
+      <span style="font-weight:600;color:${urgColor(o.deadline)}">⏰ ${o.deadline}d left${o.deadline<=14?' ⚠️':''}</span>
+      ${o.sqft?`<span>${o.sqft.toLocaleString()} sqft</span>`:''}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
+      <span class="tag ${typeColor(o.type)}">${o.type}</span>
+      <span class="tag ${floorColor(o.floor)}">${o.floor}</span>
+      <span class="tag g-slate">NAICS ${o.naics}</span>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center" onclick="event.stopPropagation()">
+      <button class="btn btn-primary btn-sm" onclick="openDetail('${o.id}')">View Details</button>
+      <a href="${o.source_url}" target="_blank" class="btn btn-secondary btn-sm">↗ ${o.source}</a>
+      <button class="btn ${saveCls} btn-sm" onclick="toggleSave('${o.id}')">${saveLabel}</button>
+      <span style="margin-left:auto;font-size:11px;color:#94a3b8">${postedLabel(o.posted)}</span>
+    </div>
+  </div>`;
+}
+
+// ── DETAIL MODAL ─────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const o = opps.find(x=>x.id===id);
+  if (!o) return;
+  const saveLabel = isSaved(o.id) ? '✓ Saved' : '🔖 Save Opportunity';
+  const saveCls = isSaved(o.id) ? 'btn-green' : 'btn-secondary';
+  document.getElementById('modal-content').innerHTML = `
+    <div class="modal-header">
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+        <span class="tag ${typeColor(o.type)}">${o.type}</span>
+        <span class="tag ${floorColor(o.floor)}">${o.floor}</span>
+        <span class="tag g-slate">NAICS ${o.naics}</span>
+        ${o.is_mock?'<span class="tag g-slate">Sample Data</span>':'<span class="tag g-green">🔴 Live SAM.gov</span>'}
+      </div>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+        <div>
+          <h2 style="font-size:17px;font-weight:800;color:#0f172a;line-height:1.3;margin-bottom:3px">${o.title}</h2>
+          <p style="font-size:13px;color:#64748b">${o.agency}</p>
+        </div>
+        <button onclick="closeModal()" style="background:none;border:none;font-size:18px;color:#94a3b8;cursor:pointer;padding:4px;line-height:1">✕</button>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:12px">
+        <div class="stat-box"><div class="stat-label">Location</div><div class="stat-val">📍 ${o.city}, CA</div></div>
+        <div class="stat-box"><div class="stat-label">Budget</div><div class="stat-val">💰 ${o.budget}</div></div>
+        <div class="stat-box"><div class="stat-label">Closes In</div><div class="stat-val" style="color:${urgColor(o.deadline)}">${o.deadline} days${o.deadline<=14?' ⚠️':''}</div></div>
+        <div class="stat-box"><div class="stat-label">Posted</div><div class="stat-val">${postedLabel(o.posted)}</div></div>
+      </div>
+      ${!o.union?`
+      <div style="padding:10px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;display:flex;gap:8px;align-items:center">
+        <span style="font-size:18px">✅</span>
+        <div><div style="font-size:13px;font-weight:700;color:#15803d">Non-Union Friendly</div>
+        <div style="font-size:11px;color:#4ade80">No Davis-Bacon or prevailing wage language detected</div></div>
+      </div>`:`
+      <div style="padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;display:flex;gap:8px;align-items:center">
+        <span style="font-size:18px">⚠️</span>
+        <div><div style="font-size:13px;font-weight:700;color:#dc2626">Prevailing Wage May Apply</div>
+        <div style="font-size:11px;color:#f87171">Review RFP carefully before bidding</div></div>
+      </div>`}
+    </div>
+    <div class="modal-section">
+      <h3 style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px">📋 Scope of Work</h3>
+      <p style="font-size:13px;color:#374151;line-height:1.65">${o.scope}</p>
+      ${o.sqft?`<p style="font-size:12px;color:#64748b;margin-top:8px">Total area: <strong>${o.sqft.toLocaleString()} sq ft</strong></p>`:''}
+    </div>
+    <div class="modal-section">
+      <h3 style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:10px">✅ Requirements</h3>
+      <div class="req-grid">
+        ${o.reqs.map(r=>`<div class="req-item"><span class="req-check">✓</span>${r}</div>`).join('')}
+      </div>
+    </div>
+    ${o.contact||o.email?`
+    <div class="modal-section">
+      <h3 style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px">👤 Point of Contact</h3>
+      <div style="font-size:13px;color:#374151;display:flex;flex-direction:column;gap:4px">
+        ${o.contact?`<strong>${o.contact}</strong>`:''}
+        ${o.email?`<a href="mailto:${o.email}" style="color:#1d4ed8">${o.email}</a>`:''}
+        ${o.phone?`<span>${o.phone}</span>`:''}
+      </div>
+    </div>`:''}
+    ${o.awardees&&o.awardees.length?`
+    <div class="modal-section">
+      <h3 style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:10px">🏆 Previous Awardees</h3>
+      ${o.awardees.map(a=>`<div class="awardee-row"><span><strong>${a.y}</strong> — ${a.co}</span><span style="font-weight:600;color:#1d4ed8">${a.amt}</span></div>`).join('')}
+    </div>`:''}
+    <div class="modal-footer">
+      <a href="${o.source_url}" target="_blank" class="btn btn-primary" style="text-decoration:none">↗ View on ${o.source}</a>
+      <button class="btn ${saveCls}" onclick="toggleSave('${o.id}');renderAll()">${saveLabel}</button>
+      ${o.email?`<a href="mailto:${o.email}" class="btn btn-secondary" style="text-decoration:none">✉️ Contact Agency</a>`:''}
+    </div>`;
+  document.getElementById('modal-backdrop').style.display = 'flex';
+}
+function closeModal(e) {
+  if (!e || e.target===document.getElementById('modal-backdrop')) {
+    document.getElementById('modal-backdrop').style.display = 'none';
+  }
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const nonUnion = opps.filter(o=>!o.union);
+  const urgent = opps.filter(o=>o.deadline<=14&&!o.union);
+  const top3 = nonUnion.slice(0,3);
+  document.getElementById('page-dashboard').innerHTML = `
+  <div style="padding:20px 24px 32px">
+    <div class="banner">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+            <span class="live-dot"></span>
+            <span style="color:#4ade80;font-size:12px;font-weight:600">SAM.gov Live</span>
+          </div>
+          <h2 style="color:#fff;font-weight:800;font-size:17px;margin-bottom:4px">California Flooring Scout</h2>
+          <p style="color:#93c5fd;font-size:13px">${liveCount>0?liveCount+' live federal + ':''}${nonUnion.length} non-union opportunities${urgent.length>0?` · <span style="color:#fca5a5">⚠️ ${urgent.length} closing &lt;14 days</span>`:''}</p>
+        </div>
+        <button class="btn" style="background:#fff;color:#0c1f3a;font-weight:700" onclick="showPage('opportunities');document.querySelectorAll('.nav-btn')[1].classList.add('active');document.querySelectorAll('.nav-btn')[0].classList.remove('active')">Browse All →</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:22px">
+      <div class="dash-stat card" style="background:#f0fdf4;border-color:#bbf7d0">
+        <div style="font-size:18px;margin-bottom:5px">🔴</div>
+        <div class="dash-stat-num" style="color:#15803d">${liveCount||opps.filter(o=>!o.is_mock).length}</div>
+        <div class="dash-stat-lbl">Live (SAM.gov)</div>
+      </div>
+      <div class="dash-stat card" style="background:#eff6ff;border-color:#bfdbfe">
+        <div style="font-size:18px;margin-bottom:5px">✅</div>
+        <div class="dash-stat-num" style="color:#1d4ed8">${nonUnion.length}</div>
+        <div class="dash-stat-lbl">Non-Union CA</div>
+      </div>
+      <div class="dash-stat card" style="background:#fef9c3;border-color:#fde68a">
+        <div style="font-size:18px;margin-bottom:5px">⚠️</div>
+        <div class="dash-stat-num" style="color:#a16207">${urgent.length}</div>
+        <div class="dash-stat-lbl">Closing Soon</div>
+      </div>
+      <div class="dash-stat card" style="background:#fdf4ff;border-color:#e9d5ff">
+        <div style="font-size:18px;margin-bottom:5px">📡</div>
+        <div class="dash-stat-num" style="color:#6d28d9">10+</div>
+        <div class="dash-stat-lbl">Data Sources</div>
+      </div>
+    </div>
+
+    <div class="section-title">🏆 Top Non-Union Matches</div>
+    ${top3.map(oppCardHTML).join('')}
+    ${nonUnion.length>3?`<button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:4px" onclick="showPage('opportunities');document.querySelectorAll('.nav-btn')[1].classList.add('active');document.querySelectorAll('.nav-btn')[0].classList.remove('active')">View All ${nonUnion.length} Opportunities →</button>`:''}
+
+    <div class="card" style="margin-top:20px;padding:14px;background:#f8fafc">
+      <div style="font-size:12px;color:#64748b;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <span>🔍 <strong>NAICS:</strong> 238330 (Flooring Contractors), 238390 (Specialized Trade)</span>
+        <span style="color:#dc2626">❌ Excludes ceramic, porcelain, marble, terrazzo, tile</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── OPPORTUNITIES ─────────────────────────────────────────────────────────────
+function getFiltered() {
+  return opps.filter(o=>{
+    if (filters.excludeUnion && o.union) return false;
+    if (filters.type && o.type!==filters.type) return false;
+    if (filters.floor && !o.floor.includes(filters.floor)) return false;
+    if (filters.deadline && o.deadline>parseInt(filters.deadline)) return false;
+    if (filters.search) {
+      const s=filters.search.toLowerCase();
+      if (!o.title.toLowerCase().includes(s)&&!o.agency.toLowerCase().includes(s)&&!o.city.toLowerCase().includes(s)) return false;
+    }
+    return true;
+  }).sort((a,b)=>{
+    if (filters.sort==='deadline') return a.deadline-b.deadline;
+    if (filters.sort==='posted') return a.posted-b.posted;
+    return b.stars-a.stars;
+  });
+}
+
+function renderOpportunities() {
+  const filtered = getFiltered();
+  const types = [...new Set(opps.map(o=>o.type))].sort();
+  const floors = [...new Set(opps.map(o=>o.floor))].sort();
+  const live = opps.filter(o=>!o.is_mock).length;
+
+  document.getElementById('page-opportunities').innerHTML = `
+  <div style="display:flex;height:calc(100vh - 52px)">
+    <div class="filter-bar">
+      <div style="font-weight:700;font-size:14px;margin-bottom:14px;color:#0f172a">⚙ Filters</div>
+      <div class="filter-group">
+        <label>Search</label>
+        <input type="text" placeholder="Title, agency, city..." value="${filters.search}" onchange="filters.search=this.value;renderOpportunities()"/>
+      </div>
+      <div class="filter-group">
+        <label>Customer Type</label>
+        <select onchange="filters.type=this.value;renderOpportunities()">
+          <option value="">All Types</option>
+          ${types.map(t=>`<option value="${t}" ${filters.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Flooring Type</label>
+        <select onchange="filters.floor=this.value;renderOpportunities()">
+          <option value="">All Types</option>
+          ${floors.map(f=>`<option value="${f}" ${filters.floor===f?'selected':''}>${f}</option>`).join('')}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Max Deadline</label>
+        <select onchange="filters.deadline=this.value;renderOpportunities()">
+          <option value="">Any</option>
+          <option value="14" ${filters.deadline==='14'?'selected':''}>&le; 14 days (urgent)</option>
+          <option value="30" ${filters.deadline==='30'?'selected':''}>&le; 30 days</option>
+          <option value="60" ${filters.deadline==='60'?'selected':''}>&le; 60 days</option>
+          <option value="90" ${filters.deadline==='90'?'selected':''}>&le; 90 days</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Sort By</label>
+        <select onchange="filters.sort=this.value;renderOpportunities()">
+          <option value="stars" ${filters.sort==='stars'?'selected':''>Relevance</option>
+          <option value="deadline" ${filters.sort==='deadline'?'selected':''}> Deadline (Soonest)</option>
+          <option value="posted" ${filters.sort==='posted'?'selected':''}>Newest First</option>
+        </select>
+      </div>
+      <div style="padding:10px 12px;background:#f0fdf4;border-radius:8px;border:1px solid #bbf7d0;margin-bottom:12px">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;font-weight:700;color:#15803d">
+          <input type="checkbox" ${filters.excludeUnion?'checked':''} onchange="filters.excludeUnion=this.checked;renderOpportunities()" style="width:13px;height:13px"/>
+          Exclude Union-Required
+        </label>
+        <p style="font-size:10px;color:#4ade80;margin-top:3px">Hides Davis-Bacon & prevailing wage RFPs</p>
+      </div>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center;font-size:12px" onclick="filters={search:'',type:'',floor:'',deadline:'',excludeUnion:true,sort:'stars'};renderOpportunities()">Clear All</button>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0">
+        <div style="font-size:11px;font-weight:700;color:#374151;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px">SAM.gov API Key</div>
+        <input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;font-size:11px;margin-bottom:5px" value="${apiKey}" onchange="apiKey=this.value" placeholder="DEMO_KEY"/>
+        <a href="https://sam.gov/profile/details" target="_blank" style="font-size:11px;color:#1d4ed8">↗ Get free API key</a>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div>
+          <h2 style="font-size:15px;font-weight:700;color:#0f172a">California Flooring Opportunities</h2>
+          <p style="font-size:12px;color:#64748b;margin-top:2px">${filtered.length} opportunities ${live>0?`(${live} live from SAM.gov)`:'(sample data)'}</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="fetchLive()">⟳ Refresh from SAM.gov</button>
+      </div>
+
+      ${live>0?`<div class="alert-green"><span class="live-dot"></span><strong>${live} live opportunities</strong> from SAM.gov — click any card to view the original RFP</div>`:''}
+
+      ${filtered.length===0?`
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <p>No matches</p>
+        <span style="font-size:13px">Try adjusting your filters</span>
+      </div>`:filtered.map(oppCardHTML).join('')}
+    </div>
+  </div>`;
+}
+
+// ── SAVED BIDS ─────────────────────────────────────────────────────────────────
+function renderSaved() {
+  const savedOpps = opps.filter(o=>saved.includes(o.id));
+  document.getElementById('page-saved').innerHTML = `
+  <div style="padding:24px 28px">
+    <div class="section-title">🔖 Saved Bids (${savedOpps.length})</div>
+    ${savedOpps.length===0?`<div class="empty-state"><div class="icon">🔖</div><p>No saved bids yet</p><span style="font-size:13px">Click "Save" on any opportunity to track it here</span></div>`:savedOpps.map(oppCardHTML).join('')}
+  </div>`;
+}
+
+// ── SOURCES ───────────────────────────────────────────────────────────────────
+function renderSources() {
+  const groups = [
+    {heading:'🔵 Federal (SAM.gov)',types:['Federal']},
+    {heading:'🟣 California State',types:['State']},
+    {heading:'🟠 Municipal Aggregators',types:['Municipal']},
+    {heading:'⚫ County Portals',types:['County']},
+    {heading:'🔵 School Districts',types:['School District']},
+  ];
+  document.getElementById('page-sources').innerHTML = `
+  <div style="padding:22px 28px 32px;max-width:780px">
+    <div class="section-title">📡 California Procurement Data Sources</div>
+    <p style="font-size:13px;color:#64748b;margin-bottom:22px">All portals the platform monitors. Click any to browse manually.</p>
+    ${groups.map(g=>`
+    <div style="margin-bottom:22px">
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:10px;color:#1e293b">${g.heading}</h3>
+      ${CA_SOURCES.filter(s=>g.types.includes(s.type)).map(s=>`
+      <div class="card" style="padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${s.live?'<span class="live-dot"></span>':''}
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#0f172a">${s.name}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:1px">${s.live?'Live API — scraped daily':'Manual scrape — requires scraper.js'}</div>
+          </div>
+        </div>
+        <a href="${s.url}" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none;flex-shrink:0">↗ Open Portal</a>
+      </div>`).join('')}
+    </div>`).join('')}
+
+    <div class="card" style="padding:18px;background:#f0f9ff;border-color:#bae6fd;margin-top:4px">
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:8px;color:#0369a1">🔑 SAM.gov API Setup</h3>
+      <p style="font-size:13px;color:#374151;line-height:1.6;margin-bottom:8px">The dashboard fetches live federal opportunities from SAM.gov. The <code style="background:#e0f2fe;padding:1px 5px;border-radius:3px">DEMO_KEY</code> works but is rate-limited (40 req/hr). Register free to get an unrestricted key.</p>
+      <a href="https://sam.gov/profile/details" target="_blank" class="btn btn-primary btn-sm" style="text-decoration:none">↗ Register for Free API Key →</a>
+    </div>
+  </div>`;
+}
+
+// ── LIVE FETCH ────────────────────────────────────────────────────────────────
+const UNION_KW = ["davis-bacon","prevailing wage","union scale","union labor","collective bargaining","wage determination"];
+const FLOOR_KW = ["flooring","carpet","vinyl","lvp","linoleum","vct","resilient","polished concrete","epoxy","rubber floor","floor covering","floor installation","floor replacement"];
+const EXCL_KW  = ["ceramic tile","porcelain tile","marble tile","stone tile","terrazzo","mosaic tile","tile install","tile contractor"];
+
+function isFlooring(t,d) {
+  const s=(t+d).toLowerCase();
+  if (EXCL_KW.some(k=>s.includes(k))) return false;
+  return FLOOR_KW.some(k=>s.includes(k));
+}
+function hasUnion(t,d) { const s=(t+d).toLowerCase(); return UNION_KW.some(k=>s.includes(k)); }
+
+async function fetchWithTimeout(url,ms=10000) {
+  const ctrl=new AbortController();
+  const id=setTimeout(()=>ctrl.abort(),ms);
+  try { const r=await fetch(url,{signal:ctrl.signal}); clearTimeout(id); return r; }
+  catch(e) { clearTimeout(id); throw e; }
+}
+
+async function fetchLive() {
+  const today=new Date(), ago=new Date(today-90*864e5);
+  const fmt=d=>`${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}`;
+  const all=[];
+  for (const naics of ['238330','238390']) {
+    try {
+      const url=`https://api.sam.gov/opportunities/v2/search?api_key=${apiKey}&limit=50&q=flooring&postedFrom=${fmt(ago)}&postedTo=${fmt(today)}&status=active&naics=${naics}`;
+      const res=await fetchWithTimeout(url,10000);
+      if (res.ok) { const d=await res.json(); all.push(...(d.opportunitiesData||[])); }
+    } catch(e) {}
+  }
+  try {
+    const url=`https://api.sam.gov/opportunities/v2/search?api_key=${apiKey}&limit=50&q=flooring+installation&postedFrom=${fmt(ago)}&postedTo=${fmt(today)}&status=active`;
+    const res=await fetchWithTimeout(url,10000);
+    if (res.ok) { const d=await res.json(); all.push(...(d.opportunitiesData||[])); }
+  } catch(e) {}
+
+  const seen=new Set();
+  const unique=all.filter(o=>{ const id=o.noticeId||o.id; if(seen.has(id)) return false; seen.add(id); return true; });
+  const live=unique.filter(o=>isFlooring(o.title||'',o.description||'')).map(o=>{
+    const title=o.title||'Untitled';
+    const desc=o.description||'';
+    const poc=(o.pointOfContact||[])[0]||{};
+    const agency=o.fullParentPathName?.split('>')?.pop()?.trim()||'Government Agency';
+    const aLow=(agency+title).toLowerCase();
+    let type='Government';
+    if (aLow.includes('school')||aLow.includes('unified')) type='K-12 School';
+    else if (aLow.includes('college')||aLow.includes('university')) type='Higher Education';
+    else if (aLow.includes('county')) type='County Building';
+    else if (aLow.includes('city of')||aLow.includes('municipal')) type='City Building';
+    else if (aLow.includes('va ')||aLow.includes('veterans')||aLow.includes('gsa')) type='Federal';
+    const t=(title+desc).toLowerCase();
+    let floor='Flooring';
+    if (t.includes('polished concrete')||t.includes('concrete floor')) floor='Polished Concrete';
+    else if (t.includes('epoxy')) floor='Epoxy';
+    else if (t.includes('carpet')) floor='Carpet';
+    else if (t.includes('lvp')||t.includes('luxury vinyl')||t.includes('vinyl plank')) floor='Vinyl/LVP';
+    else if (t.includes('vct')||t.includes('vinyl composition')) floor='VCT';
+    else if (t.includes('vinyl')||t.includes('resilient')) floor='Vinyl/LVP';
+    const deadline=Math.max(0,Math.ceil((new Date(o.responseDeadLine||o.archiveDate||Date.now()+90*864e5)-new Date())/864e5));
+    const posted=o.postedDate?Math.max(0,Math.floor((new Date()-new Date(o.postedDate))/864e5)):0;
+    const union=hasUnion(title,desc);
+    return {id:o.noticeId||o.id||Math.random().toString(36).slice(2),title,agency,city:o.placeOfPerformance?.city?.name||'',county:'',budget:'See RFP',deadline,posted,type,floor,union,naics:o.naicsCode||'238330',source:'SAM.gov',source_url:o.uiLink||`https://sam.gov/opp/${o.noticeId}/view`,stars:union?2:deadline<=14?4:5,sqft:null,scope:'See full RFP on SAM.gov for scope details.',contact:poc.fullName||'Contracting Officer',email:poc.email||'',phone:poc.phone||'',reqs:['CA Contractor License','General Liability Insurance','Workers\' Compensation','References (similar projects)'],awardees:[],is_mock:false};
+  });
+
+  if (live.length>0) {
+    opps=[...live,...MOCK_OPPS];
+    liveCount=live.length;
+    document.getElementById('last-updated').textContent='Updated '+new Date().toLocaleTimeString();
+  }
+  renderAll();
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderDashboard();
+  renderOpportunities();
+  renderSaved();
+  renderSources();
+}
+function render(p) {
+  if (p==='dashboard') renderDashboard();
+  else if (p==='opportunities') renderOpportunities();
+  else if (p==='saved') renderSaved();
+  else if (p==='sources') renderSources();
+}
+</script>
+</body>
+</html>
